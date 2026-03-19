@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <title th:text="'Precios — ' + ${producto.nombre}"></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+  <style>
+    body { background: #f8f9fa; }
+  </style>
+</head>
+<body>
+<div class="container py-4">
+
+  <!-- Encabezado -->
+  <div class="d-flex align-items-center mb-3 gap-2">
+    <a th:href="@{/productos}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h3 class="mb-0 fw-bold" th:text="${producto.nombre}"></h3>
+      <small class="text-muted" th:text="${producto.categoria}"></small>
+    </div>
+  </div>
+
+  <!-- Alertas flash -->
+  <div th:if="${exito}" class="alert alert-success alert-dismissible fade show">
+    <i class="bi bi-check-circle me-1"></i>
+    <span th:text="${exito}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+    <i class="bi bi-exclamation-triangle me-1"></i>
+    <span th:text="${error}"></span>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+
+  <div class="row g-4">
+
+    <!-- Historial de precios -->
+    <div class="col-md-7">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold">
+          <i class="bi bi-clock-history me-1"></i>Historial de precios
+        </div>
+        <div class="card-body p-0">
+          <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Monto</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th class="text-center">Vigente</th>
+                <th class="text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(precios)}">
+                <td colspan="5" class="text-center text-muted py-3">
+                  Sin precios registrados.
+                </td>
+              </tr>
+              <tr th:each="pr : ${precios}"
+                  th:classappend="${precioVigente != null
+                                   and precioVigente.idPrecio == pr.idPrecio}
+                                   ? 'table-success'">
+                <td>
+                  <span th:id="'monto-' + ${pr.idPrecio}"
+                        class="fw-bold"
+                        th:text="'$' + ${pr.monto}"></span>
+                  <button class="btn btn-link btn-sm p-0 ms-1"
+                          th:onclick="'editarMonto(' + ${pr.idPrecio} + ',' + ${producto.idProducto} + ')'"
+                          title="Editar monto (PATCH)">
+                    <i class="bi bi-pencil-square text-primary"></i>
+                  </button>
+                </td>
+                <td th:text="${#temporals.format(pr.fechaInicioVigencia, 'dd/MM/yyyy')}"></td>
+                <td th:text="${pr.fechaFinVigencia != null}
+                              ? ${#temporals.format(pr.fechaFinVigencia, 'dd/MM/yyyy')}
+                              : 'Indefinido'"></td>
+                <td class="text-center">
+                  <i th:if="${precioVigente != null
+                              and precioVigente.idPrecio == pr.idPrecio}"
+                     class="bi bi-check-circle-fill text-success fs-5"
+                     title="Precio vigente"></i>
+                </td>
+                <td class="text-center">
+                  <form th:action="@{/productos/{pid}/precios/eliminar/{rid}
+                                    (pid=${producto.idProducto}, rid=${pr.idPrecio})}"
+                        method="post" class="d-inline"
+                        onsubmit="return confirm('¿Eliminar este precio?')">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulario agregar precio -->
+    <div class="col-md-5">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold">
+          <i class="bi bi-plus-circle me-1"></i>Agregar precio
+        </div>
+        <div class="card-body">
+          <form th:action="@{/productos/{id}/precios/agregar(id=${producto.idProducto})}"
+                th:object="${nuevoPrecio}" method="post">
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Monto <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" th:field="*{monto}" class="form-control"
+                       th:classappend="${#fields.hasErrors('monto')} ? ' is-invalid'"
+                       step="0.01" min="0.01" placeholder="0.00"/>
+                <div class="invalid-feedback" th:errors="*{monto}"></div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">
+                Inicio de vigencia <span class="text-danger">*</span>
+              </label>
+              <input type="date" th:field="*{fechaInicioVigencia}" class="form-control"
+                     th:classappend="${#fields.hasErrors('fechaInicioVigencia')} ? ' is-invalid'"/>
+              <div class="invalid-feedback" th:errors="*{fechaInicioVigencia}"></div>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold">Fin de vigencia</label>
+              <input type="date" th:field="*{fechaFinVigencia}" class="form-control"/>
+              <small class="text-muted">Dejar vacío si no tiene fecha de fin.</small>
+            </div>
+
+            <button type="submit" class="btn btn-success w-100">
+              <i class="bi bi-floppy me-1"></i>Guardar precio
+            </button>
+
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/precios.js}"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <title th:text="${producto.idProducto == null} ? 'Nuevo producto' : 'Editar producto'"></title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+  <style>
+    body { background: #f8f9fa; }
+  </style>
+</head>
+<body>
+<div class="container py-4" style="max-width: 620px;">
+
+  <!-- Encabezado -->
+  <div class="d-flex align-items-center mb-3 gap-2">
+    <a th:href="@{/productos}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <h3 class="mb-0 fw-bold"
+        th:text="${producto.idProducto == null} ? 'Nuevo producto' : 'Editar producto'"></h3>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <form th:action="@{/productos/guardar}" th:object="${producto}" method="post">
+
+        <!-- ID oculto para modo edición -->
+        <input type="hidden" th:field="*{idProducto}"/>
+
+        <!-- Nombre -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Nombre <span class="text-danger">*</span>
+          </label>
+          <input type="text" th:field="*{nombre}" class="form-control"
+                 th:classappend="${#fields.hasErrors('nombre')} ? ' is-invalid'"
+                 placeholder="Nombre del producto"/>
+          <div class="invalid-feedback" th:errors="*{nombre}"></div>
+        </div>
+
+        <!-- Descripción -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Descripción</label>
+          <textarea th:field="*{descripcion}" class="form-control" rows="3"
+                    placeholder="Descripción opcional"></textarea>
+        </div>
+
+        <!-- Categoría -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold">
+            Categoría <span class="text-danger">*</span>
+          </label>
+          <select id="selectCategoria" class="form-select mb-2"
+                  onchange="sincronizarCategoria(this)">
+            <option value="">-- Seleccionar existente --</option>
+            <option th:each="cat : ${categorias}"
+                    th:value="${cat}"
+                    th:text="${cat}"
+                    th:selected="${cat == producto.categoria}"></option>
+            <option value="__nueva__">+ Nueva categoría...</option>
+          </select>
+          <input type="text" th:field="*{categoria}" id="inputCategoria"
+                 class="form-control"
+                 th:classappend="${#fields.hasErrors('categoria')} ? ' is-invalid'"
+                 placeholder="O escribe una nueva categoría"/>
+          <div class="invalid-feedback" th:errors="*{categoria}"></div>
+        </div>
+
+        <!-- Estado -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Estado</label>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox"
+                   th:field="*{estado}" role="switch" id="switchEstado"/>
+            <label class="form-check-label" for="switchEstado">Activo</label>
+          </div>
+        </div>
+
+        <!-- Botones -->
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-floppy me-1"></i>Guardar
+          </button>
+          <a th:href="@{/productos}" class="btn btn-outline-secondary">
+            Cancelar
+          </a>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/formulario.js}"></script>
+</body>
+</html>
